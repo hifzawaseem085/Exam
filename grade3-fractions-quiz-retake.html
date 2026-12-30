@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grade 3 Mathematics – Fractions Quiz</title>
+<style>
+:root{--ink:#24304f;--sky:#e8f4fb;--card:#fff;--berry:#b8336a;--leaf:#1f7a5c;--sun:#ffd36b;--line:#c9d8ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);font:20px/1.45 "Comic Sans MS","Chalkboard SE",Verdana,sans-serif}
+main{max-width:760px;margin:auto;padding:14px}
+h1{font-size:1.6rem;text-align:center;margin:8px 0 14px}
+.card{background:var(--card);border-radius:22px;padding:20px;border:3px solid var(--line)}
+button{font:inherit;color:var(--ink);cursor:pointer;border:3px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px}
+button:focus-visible{outline:4px solid var(--berry)}
+button:disabled{opacity:.4;cursor:default}
+.main{background:var(--berry);border-color:var(--berry);color:#fff}
+.center{text-align:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left}
+.opt.sel{background:var(--sun);border-color:var(--ink);box-shadow:0 0 0 3px var(--ink)}
+.nums{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:12px 0}
+.nums button{width:44px;height:44px;padding:0;font-size:.85rem}
+.nums .now{border-color:var(--berry);border-width:5px}
+.bar{height:16px;background:#fff;border-radius:9px;overflow:hidden;border:2px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--leaf)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+svg{max-width:100%;vertical-align:middle}
+.pic{text-align:center;margin:8px 0 16px}
+.review{margin-top:12px}
+.score{font-size:3rem;margin:4px}
+#modal{position:fixed;inset:0;background:#24304fbb;display:none;place-items:center;padding:20px}
+@media(max-width:520px){body{font-size:18px}.opts{grid-template-columns:1fr}}
+input{font:inherit;padding:8px 12px;border:3px solid var(--line);border-radius:12px;max-width:100%}
+.good,.bad{font-weight:bold;padding:8px;border-radius:12px}
+.good{color:#145c42;background:#d9f4e6}.bad{color:#9d1c2f;background:#fde0e3}.bad:empty{display:none}
+.opt:disabled{opacity:1}
+.opt.right,.nums .done{background:#bfe8d6;border-color:#1f7a5c}
+.opt.wrong,.nums .wrong{background:#fbc9cf;border-color:#b3263b}
+.nums .picked{background:#ffd36b}
+.ok{border-color:#1f7a5c}.no{border-color:#b3263b}
+</style>
+</head>
+<body>
+<main>
+<h1>Grade 3 Mathematics – Fractions Quiz</h1>
+<div id="app"></div>
+<noscript>Please turn on JavaScript to take this quiz.</noscript>
+</main>
+<div id="modal" role="dialog" aria-modal="true"><div class="card center">
+<p id="msg"></p><button id="back">Go back</button> <button class="main" id="yes">Yes, submit</button>
+</div></div>
+<script>
+// ---------- Pictures: n parts, s of them shaded ----------
+const svg=(w,h,body,label)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+const fill=(on,c)=>`fill="${on?c:'#fff'}" stroke="#24304f" stroke-width="3"`;
+// Circle cut into equal slices (pizza=true adds toppings colour)
+function circle(n,s,pizza){
+  let p='';
+  const pt=i=>{const a=2*Math.PI*i/n-Math.PI/2;return `${60+55*Math.cos(a)} ${60+55*Math.sin(a)}`};
+  for(let i=0;i<n;i++)p+=`<path d="M60 60L${pt(i)}A55 55 0 0 1 ${pt(i+1)}Z" ${fill(i<s,pizza?'#f4a23a':'#6fb7e8')}/>`;
+  return svg(120,120,p,`Circle with ${n} equal parts, ${s} shaded`);
+}
+// Bar (chocolate or cake) cut into the given part widths
+function bar(widths,s,c='#a9714b'){
+  let x=3,p='';
+  widths.forEach((w,i)=>{p+=`<rect x="${x}" y="3" width="${w}" height="64" ${fill(i<s,c)}/>`;x+=w});
+  return svg(x+3,70,p,`Bar with ${widths.length} parts, ${s} shaded`);
+}
+const eq=(n,s,c)=>bar(Array(n).fill(120/n),s,c);
+
+// ---------- Questions: [question, picture, four options, correct index] ----------
+const Q=[
+["What is a fraction?","",["A big number","An equal part of a whole","A kind of shape","A way to tell time"],1],
+["A cake is cut into equal pieces. What do we call the full cake?","",["A half","A part","A whole","A quarter"],2],
+["Which picture shows equal parts?","",[eq(4,0),bar([60,20,20,20],0),bar([20,70,30],0),bar([90,30],0)],0],
+["What fraction of the circle is shaded?",circle(2,1),["1/4","1/3","1/1","1/2"],3],
+["Which picture shows one half shaded?","",[eq(4,1),eq(2,1),eq(3,1),bar([80,40],1)],1],
+["A pizza has 3 equal slices. What is one slice called?",circle(3,0,true),["One third","One half","One quarter","One whole"],0],
+["What fraction of the pizza is shaded?",circle(3,1,true),["1/2","1/4","1/3","3/1"],2],
+["What fraction of the circle is shaded?",circle(4,1),["1/2","1/3","4/1","1/4"],3],
+["How many quarters make one whole?","",["2","4","3","1"],1],
+["In the fraction 3/4, which number is the numerator?","",["3","4","7","1"],0],
+["In the fraction 1/3, what does the 3 tell us?","",["Parts that are shaded","Parts that are left","Equal parts in the whole","Number of wholes"],2],
+["What fraction of the bar is shaded?",eq(4,3),["1/4","1/3","4/3","3/4"],3],
+["What fraction of the cake is shaded?",eq(3,2,'#f28cae'),["1/3","2/3","1/2","3/2"],1],
+["Which picture matches 1/4?","",[circle(4,1),circle(3,1),circle(2,1),circle(4,3)],0],
+["Is this shape cut into halves?",bar([85,35],1),["Yes, it has 2 parts","Yes, one part is shaded","No, the parts are not equal","No, it has 4 parts"],2],
+["Sara and Ali share 1 sandwich equally. How much does each get?","",["1 whole","1/3","1/4","1/2"],3],
+["A chocolate bar has 4 equal pieces. You eat 1. What fraction is left?",eq(4,0),["1/4","3/4","2/4","4/4"],1],
+["Which shape has exactly 1/3 shaded?","",[eq(3,1),eq(4,1),bar([60,30,30],1),eq(3,2)],0],
+["How many thirds make one whole?","",["1","2","3","4"],2],
+["A roti is cut into 4 equal parts for 4 friends. What does each friend get?","",["One half","One third","One whole","One quarter"],3]
+];
+
+// ---------- Explanations (same order as Q) ----------
+const WHY=["A fraction names equal parts of one whole.","All the equal pieces together make one whole.","Every part in this bar is the same size.","1 of the 2 equal parts is shaded, so it is one half.","This bar has 2 equal parts and 1 is shaded.","3 equal slices make thirds, so each is one third.","1 of the 3 equal slices is shaded.","1 of the 4 equal parts is shaded.","A quarter is 1 of 4 equal parts, so 4 quarters make a whole.","The numerator is the top number.","The bottom number (denominator) counts the equal parts in the whole.","3 of the 4 equal parts are shaded.","2 of the 3 equal parts are shaded.","1/4 means 1 shaded part out of 4 equal parts.","Halves must be the same size. These parts are not.","Sharing equally between 2 people gives each one half.","You ate 1 of 4 pieces, so 3 of 4 are left.","It has 3 equal parts and only 1 is shaded.","A third is 1 of 3 equal parts, so 3 thirds make a whole.","4 equal shares are quarters, so each friend gets one quarter."];
+
+// ---------- Saved state: one object in localStorage ----------
+const KEY='g3FractionsQuiz_v2';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Please call your teacher.')}};
+let canSave=true; try{localStorage.setItem(KEY+'_t','1');localStorage.removeItem(KEY+'_t')}catch(e){canSave=false}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// The first attempt keeps the normal order; retakes are shuffled. Answers store ORIGINAL option numbers.
+function fresh(name,history){
+  const mix=history.length>0, list=n=>{const a=[...Array(n).keys()];return mix?shuffle(a):a};
+  return {name,history,started:false,submitted:false,cur:0,order:list(20),opts:Q.map(()=>list(4)),ans:Array(20).fill(null),checked:Array(20).fill(false)};
+}
+let S=load()||fresh('',[]);
+const app=document.getElementById('app'), modal=document.getElementById('modal'), $=id=>document.getElementById(id);
+const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const count=()=>S.ans.filter(a=>a!==null).length;
+const attemptName=n=>n===1?'First attempt':`Attempt ${n} (retake)`;
+const letter=(i,o)=>'ABCD'[S.opts[i].indexOf(o)]+'. '+Q[i][2][o];
+
+let onYes;
+function ask(text,label,fn){$('msg').textContent=text;$('yes').textContent=label;onYes=fn;modal.style.display='grid';$('back').focus()}
+$('back').onclick=()=>modal.style.display='none';
+$('yes').onclick=()=>{modal.style.display='none';const f=onYes;onYes=null;if(f)f()};
+
+function render(){S.submitted?results():S.started?quiz():welcome()}
+
+function welcome(){
+  app.innerHTML=`<div class="card"><div class="pic">${circle(4,3,true)} ${eq(3,1,'#f28cae')} ${eq(4,2)}</div>
+  <p class="center"><b>${attemptName(S.history.length+1)}</b></p>
+  <p class="center"><label>Your name<br><input id="name" maxlength="30" value="${esc(S.name)}" autocomplete="off"></label></p>
+  <h2>How to play</h2><ul><li>20 questions, 1 mark each.</li><li>Choose A, B, C or D.</li>
+  <li>Press <b>Check Answer</b> to see if you are right. Then that answer is locked.</li>
+  <li>Use Previous and Next to move. Submit at question 20.</li></ul>
+  <p id="warn" class="bad" role="alert">${canSave?'':'This browser cannot save results. Open the file in a normal Chrome window.'}</p>
+  <p class="center"><button class="main" id="start" ${canSave?'':'disabled'}>Start Quiz</button></p></div>`;
+}
+
+function quiz(){
+  const i=S.order[S.cur], [q,pic,o,c]=Q[i], a=S.ans[i], done=S.checked[i], n=count();
+  app.innerHTML=`<div class="bar" role="progressbar" aria-valuenow="${n}" aria-valuemax="20"><i style="width:${n*5}%"></i></div>
+  <p class="center">${esc(S.name)}: Attempted ${n}, Remaining ${20-n}</p>
+  <div class="nums">${S.order.map((k,x)=>`<button data-go="${x}" class="${S.checked[k]?(S.ans[k]===Q[k][3]?'done':'wrong'):S.ans[k]!==null?'picked':''} ${x===S.cur?'now':''}">${x+1}</button>`).join('')}</div>
+  <div class="card"><h2>Question ${S.cur+1}. ${q}</h2><div class="pic">${pic}</div>
+  <div class="opts">${S.opts[i].map((k,x)=>`<button class="opt ${a===k?'sel':''} ${done&&k===c?'right':done&&a===k?'wrong':''}" data-pick="${k}" aria-pressed="${a===k}" ${done?'disabled':''}><b>${'ABCD'[x]}.</b> <span>${o[k]}</span> ${done?(k===c?'✅':a===k?'❌':''):''}</button>`).join('')}</div>
+  <div role="status">${done?`<p class="${a===c?'good':'bad'}">${a===c?'✅ Excellent! Your answer is correct!':'❌ Not quite! Try to understand the correct answer.'}</p><p><b>Correct answer:</b> ${letter(i,c)}<br>${WHY[i]}</p>`:''}</div>
+  <p class="center"><button id="check" ${done||a===null?'disabled':''}>Check Answer</button></p>
+  <div class="nav"><button data-go="${S.cur-1}" ${S.cur?'':'disabled'}>Previous</button>
+  ${S.cur<19?`<button data-go="${S.cur+1}">Next</button>`:'<button class="main" id="submit">Submit Quiz</button>'}</div></div>`;
+}
+
+function submit(){
+  if(S.submitted)return;                 // no double submissions
+  const score=S.ans.filter((a,i)=>a===Q[i][3]).length;
+  S.submitted=true;
+  S.history.push({attempt:S.history.length+1,name:S.name,score});
+  save();render();scrollTo(0,0);
+}
+
+function results(){
+  const h=S.history[S.history.length-1], s=h.score, un=20-count();
+  const word=s>=18?'Outstanding! Excellent Work! 🏆':s>=15?'Very Good! Keep It Up! 🌟':s>=10?'Good Effort! Keep Practising! 👏':"Don't Give Up! You Can Improve! 💪";
+  app.innerHTML=`<div class="card center"><h2>${word}</h2><p><b>${esc(h.name)}</b>, ${attemptName(h.attempt)}</p><p class="score">${s} / 20</p>
+  <p>Correct: ${s}<br>Incorrect: ${20-s-un}<br>Unanswered: ${un}<br>Percentage: ${s*5}%</p>
+  <p><button class="main" id="retake">Retake Quiz</button></p></div>
+  <div class="card review"><b>Attempts on this device: ${S.history.length}</b><ul>${S.history.map(x=>`<li>${attemptName(x.attempt)}: ${esc(x.name)}, ${x.score}/20</li>`).join('')}</ul></div>
+  <h2>Answer Review</h2>`+S.order.map((i,x)=>{
+    const [q,pic,,c]=Q[i], a=S.ans[i], ok=a===c;
+    return `<div class="card review ${ok?'ok':'no'}"><b>${x+1}. ${q}</b><div class="pic">${pic}</div>
+    <p class="${ok?'good':'bad'}">${ok?'✅ Correct':a===null?'❌ Unanswered':'❌ Incorrect'}</p>
+    <p>Your answer: ${a===null?'No answer':letter(i,a)}<br>Correct answer: ${letter(i,c)}<br><i>${WHY[i]}</i></p></div>`}).join('');
+}
+
+app.onclick=e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const i=S.order[S.cur];
+  if(b.id==='start'){
+    const name=$('name').value.trim();
+    if(!name){$('warn').textContent='Please type your name first.';$('name').focus();return}
+    S.name=name;S.started=true;
+  }else if(b.id==='retake'){
+    ask('Start a new attempt? Your answers will be cleared.','Yes, retake',()=>{S=fresh(S.name,S.history);save();render();scrollTo(0,0)});return;
+  }else if(b.id==='submit'){
+    const left=20-count();
+    ask((left?`You have ${left} unanswered question(s). `:'')+'Submit your quiz now?','Yes, submit',submit);return;
+  }else if(S.submitted)return;
+  else if(b.dataset.pick){if(S.checked[i])return;S.ans[i]=+b.dataset.pick}
+  else if(b.id==='check'){if(S.ans[i]===null)return;S.checked[i]=true}
+  else if(b.dataset.go)S.cur=+b.dataset.go;
+  save();render();
+};
+addEventListener('storage',e=>{if(e.key===KEY){S=load()||fresh('',[]);modal.style.display='none';render()}});
+render();
+</script>
+</body>
+</html>
